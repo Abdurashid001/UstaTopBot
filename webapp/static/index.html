@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UstaTop Zarafshon — Ehtiyot qismlar va narxlar</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🛠</div>
+        <div>
+          <h1 id="app-title">UstaTop Zarafshon</h1>
+          <p id="app-subtitle" class="subtitle">Ehtiyot qismlar va xizmat narxlari</p>
+        </div>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button id="btn-lang-uz" class="lang-btn active" type="button">UZ</button>
+        <button id="btn-lang-ru" class="lang-btn" type="button">RU</button>
+      </div>
+    </header>
+
+    <!-- Admin Bar -->
+    <div id="admin-banner" class="admin-banner hidden">
+      <div class="admin-tabs">
+        <button id="tab-admin-parts" type="button" class="admin-tab active">🧩 Tovarlar</button>
+        <button id="tab-admin-tickets" type="button" class="admin-tab">🎫 Arizalar</button>
+      </div>
+      <button id="btn-admin-add" type="button" class="btn btn-primary btn-sm">➕ Tovar qo‘shish</button>
+    </div>
+
+    <!-- Catalog View -->
+    <div id="catalog-view">
+      <section class="controls">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Qidirish (SSD, ekran, router...)"
+            autocomplete="off"
+          />
+        </div>
+        <div class="filter-row">
+          <select id="sort-select" class="sort-select" aria-label="Sort">
+            <option value="default">Standart</option>
+            <option value="price_asc">Arzon → Qimmat</option>
+            <option value="price_desc">Qimmat → Arzon</option>
+          </select>
+          <button id="btn-only-stock" type="button" class="stock-filter-btn">
+            ✅ Faqat mavjudlari
+          </button>
+        </div>
+        <div id="category-tabs" class="category-tabs"></div>
+      </section>
+
+      <main id="parts-list" class="parts-list">
+        <div class="loading-state" id="loading-state">Katalog yuklanmoqda...</div>
+      </main>
+    </div>
+
+    <!-- Admin Tickets View -->
+    <div id="admin-tickets-view" class="hidden">
+      <div id="admin-stats-strip" class="admin-stats-strip"></div>
+      <div class="filter-row" style="margin-bottom: 10px;">
+        <button id="btn-tickets-open" type="button" class="cat-pill active">🆕 Ochiq</button>
+        <button id="btn-tickets-all" type="button" class="cat-pill">📋 Barchasi</button>
+      </div>
+      <div id="admin-tickets-list" class="parts-list"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Cart Bar -->
+  <div id="cart-bar" class="cart-bar hidden">
+    <div class="cart-info">
+      <span id="cart-count" class="cart-count">0 ta tanlandi</span>
+      <strong id="cart-total" class="cart-total">0 so‘m</strong>
+    </div>
+    <button id="btn-open-cart" type="button" class="btn btn-primary">Buyurtma berish</button>
+  </div>
+
+  <!-- Order / Cart Inquiry Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true">
+      <div class="modal-handle"></div>
+      <h2 id="modal-part-name"></h2>
+      <p id="modal-part-price" class="modal-price"></p>
+      <div id="modal-items-list" class="modal-items-list hidden"></div>
+      <p id="modal-part-desc" class="modal-desc"></p>
+
+      <label id="modal-note-label" for="modal-note" class="modal-label">
+        Qurilma modeli yoki izoh (ixtiyoriy):
+      </label>
+      <textarea
+        id="modal-note"
+        rows="3"
+        placeholder="Masalan: Lenovo IdeaPad 3, Zarafshon 7 mkr"
+      ></textarea>
+
+      <div class="modal-actions">
+        <button id="modal-cancel" type="button" class="btn btn-secondary">Bekor qilish</button>
+        <button id="modal-submit" type="button" class="btn btn-primary">So‘rov yuborish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Add / Edit Part Modal -->
+  <div id="admin-modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true">
+      <div class="modal-handle"></div>
+      <h2 id="admin-modal-title">➕ Yangi tovar qo‘shish</h2>
+
+      <form id="admin-part-form" class="admin-form">
+        <div class="form-row">
+          <label for="adm-category">Toifa / Категория</label>
+          <select id="adm-category" required>
+            <option value="storage">💾 SSD / HDD</option>
+            <option value="ram">🧠 RAM</option>
+            <option value="display">🖥 Ekran / Матрица</option>
+            <option value="power">🔋 Batareya / БП</option>
+            <option value="keyboard">⌨️ Klaviatura</option>
+            <option value="cooling">❄️ Kuler / Термопаста</option>
+            <option value="network">📡 Router / Wi-Fi</option>
+            <option value="printer">🖨 Printer / Картридж</option>
+            <option value="service">🛠 Xizmat / Сервис</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="adm-name-uz">Nomi (O‘zbekcha)</label>
+          <input id="adm-name-uz" type="text" required minlength="2" placeholder="SSD Kingston 256 GB" />
+        </div>
+
+        <div class="form-row">
+          <label for="adm-name-ru">Название (Русский)</label>
+          <input id="adm-name-ru" type="text" required minlength="2" placeholder="SSD Kingston 256 GB" />
+        </div>
+
+        <div class="form-row">
+          <label for="adm-desc-uz">Tavsif (O‘zbekcha)</label>
+          <textarea id="adm-desc-uz" rows="2" placeholder="Qisqacha ma'lumot va mosligi"></textarea>
+        </div>
+
+        <div class="form-row">
+          <label for="adm-desc-ru">Описание (Русский)</label>
+          <textarea id="adm-desc-ru" rows="2" placeholder="Краткое описание и совместимость"></textarea>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="adm-price">Narx (so‘m)</label>
+            <input id="adm-price" type="number" min="1000" step="1000" required placeholder="320000" />
+          </div>
+          <div class="form-row">
+            <label for="adm-warranty">Kafolat (oy)</label>
+            <input id="adm-warranty" type="number" min="0" max="60" value="6" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="adm-stock">Mavjudlik holati</label>
+          <select id="adm-stock">
+            <option value="in_stock">✅ Mavjud / В наличии</option>
+            <option value="on_order">⏳ Buyurtma / Под заказ</option>
+            <option value="out_of_stock">❌ Tugagan / Нет в наличии</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <label for="adm-image-url">Rasm (URL yoki fayl yuklash)</label>
+          <div class="upload-row">
+            <input id="adm-image-url" type="text" placeholder="https://... yoki pastdan yuklang" />
+            <label class="btn btn-secondary btn-sm upload-btn">
+              📷 Yuklash
+              <input id="adm-image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+            </label>
+          </div>
+          <img id="adm-image-preview" class="image-preview hidden" alt="Preview" />
+        </div>
+
+        <div class="modal-actions">
+          <button id="adm-cancel" type="button" class="btn btn-secondary">Bekor qilish</button>
+          <button id="adm-save" type="submit" class="btn btn-primary">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Ticket Action Modal -->
+  <div id="ticket-modal-backdrop" class="modal-backdrop hidden" aria-hidden="true">
+    <div class="modal-sheet modal-sheet-tall" role="dialog" aria-modal="true">
+      <div class="modal-handle"></div>
+      <h2 id="tmod-title">Ariza #</h2>
+      <p id="tmod-meta" class="modal-desc"></p>
+      <p id="tmod-desc" class="modal-desc"></p>
+
+      <form id="admin-ticket-form" class="admin-form">
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label for="tmod-status">Holat / Статус</label>
+            <select id="tmod-status">
+              <option value="new">🆕 Yangi</option>
+              <option value="in_progress">🔧 Jarayonda</option>
+              <option value="answered">💬 Javob berildi</option>
+              <option value="closed">✅ Yopildi</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="tmod-price">Yakuniy summa (so‘m)</label>
+            <input id="tmod-price" type="number" min="0" step="1000" placeholder="250000" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="tmod-reply">Mijozga javob (ixtiyoriy)</label>
+          <textarea id="tmod-reply" rows="3" placeholder="Telegram orqali mijozga yuboriladi..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button id="tmod-cancel" type="button" class="btn btn-secondary">Yopish</button>
+          <button id="tmod-save" type="submit" class="btn btn-primary">Saqlash va yuborish</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

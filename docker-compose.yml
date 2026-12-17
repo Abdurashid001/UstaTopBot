@@ -1,0 +1,11 @@
+services:
+  ustatop:
+    build: .
+    container_name: ustatop-zarafshon
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
